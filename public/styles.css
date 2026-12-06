@@ -1792,3 +1792,10 @@ body {
   color: #15803d;
   min-height: 1rem;
 }
+
+/* Görüntü iyileştirme (Döndür/Parlaklık/Kontrast/Filtreler/Kırpma) panelini arayüzden kaldır */
+.enhance-studio,
+#front-enhance-toggle-btn,
+#back-enhance-toggle-btn {
+  display: none !important;
+}
