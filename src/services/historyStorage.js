@@ -248,20 +248,42 @@ async function listPastExams(options = {}) {
   };
   const orderBy = orderMap[sort] || orderMap.newest;
 
+  const baseSelect = `
+    SELECT
+      e.id,
+      e.title,
+      e.course_materials,
+      e.created_at,
+      e.student_count,
+      e.class_average,
+      e.max_score,
+      e.min_score,
+      (
+        SELECT GROUP_CONCAT(NULLIF(TRIM(ev.student_name), ''), ', ')
+        FROM evaluations ev
+        WHERE ev.exam_id = e.id
+      ) AS student_names
+    FROM exams e
+  `;
+
   let rows;
   if (q) {
     const likePattern = `%${q.toLowerCase()}%`;
     rows = db.prepare(`
-      SELECT id, title, course_materials, created_at, student_count, class_average, max_score, min_score
-      FROM exams
-      WHERE LOWER(title) LIKE ? OR LOWER(created_at) LIKE ?
-      ORDER BY ${orderBy}
-    `).all(likePattern, likePattern);
+      ${baseSelect}
+      WHERE LOWER(e.title) LIKE ?
+         OR LOWER(e.created_at) LIKE ?
+         OR EXISTS (
+           SELECT 1 FROM evaluations ev
+           WHERE ev.exam_id = e.id
+             AND (LOWER(COALESCE(ev.student_name, '')) LIKE ? OR LOWER(COALESCE(ev.student_number, '')) LIKE ?)
+         )
+      ORDER BY ${orderBy.replace(/\b(created_at|id|class_average|title)\b/g, 'e.$1')}
+    `).all(likePattern, likePattern, likePattern, likePattern);
   } else {
     rows = db.prepare(`
-      SELECT id, title, course_materials, created_at, student_count, class_average, max_score, min_score
-      FROM exams
-      ORDER BY ${orderBy}
+      ${baseSelect}
+      ORDER BY ${orderBy.replace(/\b(created_at|id|class_average|title)\b/g, 'e.$1')}
     `).all();
   }
 
@@ -273,6 +295,7 @@ async function listPastExams(options = {}) {
     created_at: r.created_at,
     studentCount: r.student_count,
     student_count: r.student_count,
+    studentNames: r.student_names || '',
     classAverage: r.class_average,
     class_average: r.class_average,
     maxScore: r.max_score,

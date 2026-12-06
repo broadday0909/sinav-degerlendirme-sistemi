@@ -1555,8 +1555,12 @@
         const dateStr = exam.createdAt
           ? new Date(exam.createdAt).toLocaleString('tr-TR')
           : '-';
+        const studentNamesText = exam.studentNames ? String(exam.studentNames).trim() : '';
         tr.innerHTML = `
-          <td><strong>${escapeHtml(exam.title || exam.examTitle || 'İsimsiz Sınav')}</strong></td>
+          <td>
+            <strong>${escapeHtml(exam.title || exam.examTitle || 'İsimsiz Sınav')}</strong>
+            ${studentNamesText ? `<div class="history-student-names">${escapeHtml(studentNamesText)}</div>` : ''}
+          </td>
           <td>${escapeHtml(dateStr)}</td>
           <td class="num-col">${escapeHtml(exam.studentCount ?? 0)}</td>
           <td class="num-col"><strong>${escapeHtml(Number(exam.classAverage ?? 0).toFixed(1))}</strong></td>

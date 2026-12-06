@@ -1735,11 +1735,17 @@ body {
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: 8px;
-  background: var(--card-bg, #ffffff);
-  color: var(--text-primary, #0f172a);
+  background: var(--bg-surface, var(--surface, var(--card-bg, transparent)));
+  color: var(--text-primary, inherit);
   font-size: 0.9rem;
   line-height: 1.4;
   outline: none;
+}
+
+.history-student-names {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary, #94a3b8);
 }
 
 .editable-search-box:focus,
