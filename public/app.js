@@ -615,6 +615,71 @@
     });
   }
 
+  async function loadBuiltInSampleExam(sampleNum) {
+    const btn1 = document.getElementById('load-sample-1-btn');
+    const btn2 = document.getElementById('load-sample-2-btn');
+    const activeBtn = sampleNum === 2 ? btn2 : btn1;
+    const prevText = activeBtn ? activeBtn.textContent : '';
+    try {
+      showError('');
+      if (btn1) btn1.disabled = true;
+      if (btn2) btn2.disabled = true;
+      if (activeBtn) activeBtn.textContent = 'Yükleniyor...';
+
+      if (activeMode !== 'single') switchMode('single');
+
+      const frontName = `sinav${sampleNum}_on_yuz.png`;
+      const backName = `sinav${sampleNum}_arka_yuz.png`;
+      const courseName = 'ders_notu_bilgisayar_aglari.txt';
+
+      const [courseResp, frontResp, backResp] = await Promise.all([
+        fetch(`/samples/${courseName}`),
+        fetch(`/samples/${frontName}`),
+        fetch(`/samples/${backName}`)
+      ]);
+      if (!courseResp.ok || !frontResp.ok || !backResp.ok) {
+        throw new Error('Örnek sınav dosyaları sunucudan yüklenemedi.');
+      }
+
+      const [courseBlob, frontBlob, backBlob] = await Promise.all([
+        courseResp.blob(),
+        frontResp.blob(),
+        backResp.blob()
+      ]);
+
+      const courseFile = new File([courseBlob], courseName, { type: 'text/plain' });
+      const frontFile = new File([frontBlob], frontName, { type: 'image/png' });
+      const backFile = new File([backBlob], backName, { type: 'image/png' });
+
+      selectedCourseFiles = [courseFile];
+      renderCourseFiles();
+
+      selectedFrontFile = frontFile;
+      updateImagePreview(selectedFrontFile, frontPreviewBox, frontPreviewImg, frontFileName, 'front');
+
+      selectedBackFile = backFile;
+      updateImagePreview(selectedBackFile, backPreviewBox, backPreviewImg, backFileName, 'back');
+
+      if (activeBtn) {
+        activeBtn.textContent = `Örnek ${sampleNum} Hazır ✓`;
+        setTimeout(() => {
+          if (activeBtn) activeBtn.textContent = prevText;
+        }, 2000);
+      }
+    } catch (err) {
+      showError(err.message || 'Örnek sınav yüklenirken hata oluştu.');
+      if (activeBtn) activeBtn.textContent = prevText;
+    } finally {
+      if (btn1) btn1.disabled = false;
+      if (btn2) btn2.disabled = false;
+    }
+  }
+
+  const loadSample1Btn = document.getElementById('load-sample-1-btn');
+  const loadSample2Btn = document.getElementById('load-sample-2-btn');
+  if (loadSample1Btn) loadSample1Btn.addEventListener('click', () => loadBuiltInSampleExam(1));
+  if (loadSample2Btn) loadSample2Btn.addEventListener('click', () => loadBuiltInSampleExam(2));
+
   function setupDropzone(dropzoneEl, inputEl, onDropFiles) {
     if (!dropzoneEl) return;
     ['dragenter', 'dragover'].forEach((evtName) => {

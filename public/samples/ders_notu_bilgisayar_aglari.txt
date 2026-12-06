@@ -1,0 +1,14 @@
+BILGISAYAR AGLARI DERS NOTLARI
+
+1. TCP ve UDP Protokolleri:
+TCP (Transmission Control Protocol) baglanti tabanli, guvenilir ve siralı veri iletimi saglayan bir tasima katmani protokoludur. Uc yollu el sikisma (three-way handshake) ile baglanti kurar, paket kaybi durumunda yeniden iletim yapar ve akis kontrolu uygular.
+UDP (User Datagram Protocol) ise baglantisiz, hizli ancak guvenilir olmayan bir protokoldur. Paket sirasi ve teslimat garantisi vermez; canli video ve DNS sorgulari gibi dusuk gecikme gerektiren uygulamalarda tercih edilir.
+
+2. OSI Referans Modeli:
+OSI modeli 7 katmandan olusur: Fiziksel, Veri Bagi, Ag, Tasima, Oturum, Sunum ve Uygulama katmani. Yonlendiriciler (Router) Ag katmaninda (Katman 3) calisir ve IP adreslerine gore paket yonlendirir. Anahtarlar (Switch) ise Veri Bagi katmaninda (Katman 2) MAC adresleri ile calisir.
+
+3. DNS (Domain Name System):
+DNS, insanlarin okuyabildigi alan adlarini (ornek: bayramakpamukcu.site) bilgisayarlarin kullandigi IP adreslerine ceviren dagitik bir isim cozümleme sistemidir.
+
+4. HTTPS ve TLS Sifreleme:
+HTTPS, HTTP protokolunun TLS/SSL sifreleme katmani ile guvenli hale getirilmis bicimidir. Veri gizliligi, butunluk ve sunucu kimlik dogrulamasi saglar.
