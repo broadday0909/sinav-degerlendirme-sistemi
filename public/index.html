@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Açık Uçlu Sınav Değerlendirme Sistemi (Vision + RAG)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Hafif Üst Durum ve Araç Çubuğu -->
+    <nav class="app-topbar" aria-label="Uygulama Üst Çubuğu">
+      <div class="brand-group">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="15" x2="15" y2="15"></line>
+            <line x1="9" y1="11" x2="13" y2="11"></line>
+          </svg>
+        </span>
+        <span class="brand-name">TÜBİTAK 1001 • Akademik Sınav Değerlendirici</span>
+        <span class="perf-pill" title="Düşük bellek ve sıfır harici kütüphane ile her bilgisayarda akıcı çalışır">Hafif GUI</span>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="readiness-indicator" class="readiness-pill" aria-live="polite">
+          Bekleniyor: Ders Kaynağı + Ön Yüz
+        </span>
+        <button type="button" id="theme-toggle-btn" class="topbar-btn" title="Açık / Koyu Tema Değiştir">
+          <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+          </svg>
+          <span id="theme-toggle-label">Koyu Tema</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="app-container">
+      <header class="app-header">
+        <div class="badge-row">
+          <span class="system-badge">Vision + RAG</span>
+          <span class="system-badge subtle">Sadece Ders Kaynaklarına Bağlı Değerlendirme</span>
+          <span class="system-badge subtle">Toplu Okuma • Görüntü İyileştirme • Analiz</span>
+        </div>
+        <h1>Açık Uçlu Sınav Değerlendirme Sistemi</h1>
+        <p class="subtitle">
+          Ders kaynaklarınızı ve sınav kağıdı fotoğraflarını yükleyin. Tekli veya toplu sınav kağıtlarını görüntü iyileştirme ile okuyun, geçmiş kayıtları yönetin ve soru bazlı analiz grafikleri oluşturun.
+        </p>
+
+        <!-- Mod ve Görünüm Sekmeleri (Sıfır ekstra <input>) -->
+        <div class="mode-tabs" role="tablist" aria-label="Çalışma Modları">
+          <button type="button" id="tab-single-btn" class="mode-tab-btn is-active" role="tab" aria-selected="true" data-mode="single">
+            Tekli Kağıt Değerlendirme
+          </button>
+          <button type="button" id="tab-batch-btn" class="mode-tab-btn" role="tab" aria-selected="false" data-mode="batch">
+            Toplu Okuma (Batch Modu)
+          </button>
+          <button type="button" id="tab-history-btn" class="mode-tab-btn" role="tab" aria-selected="false" data-mode="history">
+            Değerlendirme Geçmişi
+          </button>
+          <button type="button" id="tab-analytics-btn" class="mode-tab-btn" role="tab" aria-selected="false" data-mode="analytics">
+            Soru Bazlı Analiz &amp; Grafikler
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <form id="evaluation-form" class="upload-form" novalidate>
+          <div class="upload-grid">
+            <!-- 1. Girdi Alanı: Ders Kaynakları Yükleme Alanı -->
+            <div class="upload-card" id="course-materials-card">
+              <div class="card-header">
+                <span class="step-number">1</span>
+                <div class="card-header-text">
+                  <label for="course-materials-input" class="card-title">Ders Kaynakları Yükleme Alanı</label>
+                  <div class="tag-row">
+                    <span class="required-tag">Zorunlu</span>
+                    <span class="status-tag" id="course-status-badge">Seçilmedi</span>
+                  </div>
+                </div>
+              </div>
+              <p class="card-desc">
+                Sınavın hangi kaynaklar üzerinden değerlendirileceğini yükleyiniz (<strong>PDF, DOCX, TXT</strong>).
+              </p>
+              <label for="course-materials-input" class="dropzone" id="course-dropzone" tabindex="0" role="button">
+                <input
+                  id="course-materials-input"
+                  name="courseMaterials"
+                  type="file"
+                  accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+                  multiple
+                  required
+                />
+                <span class="dropzone-icon" aria-hidden="true">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                  </svg>
+                </span>
+                <span class="dropzone-title">PDF, DOCX veya TXT dosyalarını seçin veya sürükleyin</span>
+                <span class="dropzone-hint">Birden fazla ders kaynağı yükleyebilirsiniz</span>
+              </label>
+              <div class="file-list-header" id="course-files-summary" hidden>
+                <span id="course-files-count">0 dosya</span>
+                <button type="button" class="text-action-btn" id="clear-course-btn">Tümünü Kaldır</button>
+              </div>
+              <ul class="file-list" id="course-file-list" aria-live="polite"></ul>
+            </div>
+
+            <!-- 2. Girdi Alanı: Sınav Kağıdı Yükleme ve Ayarlar (Birleşik Ön/Arka Yüz & Toplu Ayarlar) -->
+            <div class="upload-card" id="front-image-card">
+              <div class="card-header">
+                <span class="step-number">2</span>
+                <div class="card-header-text">
+                  <label for="front-image-input" class="card-title" id="front-card-title">Sınav Kağıdı Yükleme ve Ayarlar</label>
+                  <div class="tag-row">
+                    <span class="required-tag">Zorunlu</span>
+                    <span class="status-tag" id="front-status-badge">Seçilmedi</span>
+                  </div>
+                </div>
+              </div>
+              <p class="card-desc" id="front-card-desc">
+                Öğrencinin sınav kağıdının <strong>ön yüzünü</strong> (zorunlu) ve varsa <strong>arka yüzünü</strong> (opsiyonel) yükleyiniz.
+              </p>
+
+              <div class="exam-sides-grid" id="exam-sides-grid">
+                <div class="exam-side-slot" id="single-front-container">
+                  <div class="sub-card-header" id="front-sub-header">
+                    <span class="card-title sub-title">Ön Yüz</span>
+                    <span class="required-tag">Zorunlu</span>
+                  </div>
+                  <label for="front-image-input" class="dropzone" id="front-dropzone" tabindex="0" role="button">
+                    <input
+                      id="front-image-input"
+                      name="frontImage"
+                      type="file"
+                      accept="image/*,.png,.jpg,.jpeg,.webp"
+                      required
+                    />
+                    <span class="dropzone-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                        <polyline points="21 15 16 10 5 21"></polyline>
+                      </svg>
+                    </span>
+                    <span class="dropzone-title" id="front-dropzone-title">Ön yüz fotoğrafını seçin veya sürükleyin</span>
+                    <span class="dropzone-hint" id="front-dropzone-hint">PNG, JPG, JPEG, WEBP</span>
+                  </label>
+
+                  <!-- Tekli Mod Önizleme ve Görüntü İyileştirme Stüdyosu -->
+                  <div class="image-preview-box" id="front-preview-box" hidden>
+                    <img id="front-preview-img" alt="Sınav Kağıdı Ön Yüz Önizleme" decoding="async" />
+                    <div class="preview-meta">
+                      <span id="front-file-name" class="preview-filename"></span>
+                      <div class="preview-btn-group">
+                        <button type="button" class="mini-btn" id="front-enhance-toggle-btn">İyileştir / Kırp</button>
+                        <button type="button" class="remove-btn" id="clear-front-btn">Kaldır</button>
+                      </div>
+                    </div>
+                    <div class="enhance-studio" id="front-enhance-panel" hidden>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Döndür:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="mini-btn" data-side="front" data-action="rot-left">↺ -90°</button>
+                          <button type="button" class="mini-btn" data-side="front" data-action="rot-right">↻ +90°</button>
+                          <button type="button" class="mini-btn" data-side="front" data-action="rot-180">180°</button>
+                          <button type="button" class="mini-btn" data-side="front" data-action="rot-m5">-5°</button>
+                          <button type="button" class="mini-btn" data-side="front" data-action="rot-p5">+5°</button>
+                          <span class="enhance-val-pill" id="front-angle-val">0°</span>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Parlaklık:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="mini-btn" data-side="front" data-action="bright-down">-</button>
+                          <span class="enhance-val-pill" id="front-brightness-val">1.0</span>
+                          <button type="button" class="mini-btn" data-side="front" data-action="bright-up">+</button>
+                          <span class="enhance-label inline-gap">Kontrast:</span>
+                          <button type="button" class="mini-btn" data-side="front" data-action="contrast-down">-</button>
+                          <span class="enhance-val-pill" id="front-contrast-val">1.0</span>
+                          <button type="button" class="mini-btn" data-side="front" data-action="contrast-up">+</button>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Filtreler:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="toggle-chip" id="front-deskew-btn" aria-pressed="false">Otomatik Eğim</button>
+                          <button type="button" class="toggle-chip" id="front-clahe-btn" aria-pressed="false">CLAHE</button>
+                          <button type="button" class="toggle-chip" id="front-normalize-btn" aria-pressed="false">Normalize</button>
+                          <button type="button" class="toggle-chip" id="front-binarize-btn" aria-pressed="false">Siyah-Beyaz</button>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Kırpma:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="toggle-chip is-selected" data-side="front" data-crop="none">Tam</button>
+                          <button type="button" class="toggle-chip" data-side="front" data-crop="margin5">%5 Kenar</button>
+                          <button type="button" class="toggle-chip" data-side="front" data-crop="margin10">%10 Kenar</button>
+                          <button type="button" class="toggle-chip" data-side="front" data-crop="top50">Üst Yarı</button>
+                          <button type="button" class="toggle-chip" data-side="front" data-crop="bottom50">Alt Yarı</button>
+                          <span class="enhance-val-pill" id="front-crop-val">Tam</span>
+                        </div>
+                      </div>
+                      <div class="enhance-actions">
+                        <button type="button" class="utility-btn sm-btn" id="front-preview-enhance-btn">Önizlemeyi Güncelle</button>
+                        <button type="button" class="secondary-btn sm-btn" id="front-reset-enhance-btn">Sıfırla</button>
+                        <span class="enhance-status-text" id="front-enhance-status"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tekli Mod: Sınav Kağıdı - Arka Yüz (Entegre Yan Bölüm) -->
+                <div id="single-back-container" class="single-back-container exam-side-slot">
+                  <div class="sub-card-header">
+                    <label for="back-image-input" class="card-title sub-title" id="back-card-title">Arka Yüz</label>
+                    <div class="tag-row">
+                      <span class="status-tag" id="back-status-badge">Boş Bırakılabilir</span>
+                    </div>
+                  </div>
+                  <label for="back-image-input" class="dropzone" id="back-dropzone" tabindex="0" role="button">
+                    <input
+                      id="back-image-input"
+                      name="backImage"
+                      type="file"
+                      accept="image/*,.png,.jpg,.jpeg,.webp"
+                    />
+                    <span class="dropzone-icon" aria-hidden="true">
+                      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                        <line x1="9" y1="7" x2="15" y2="7"></line>
+                        <line x1="9" y1="11" x2="15" y2="11"></line>
+                        <line x1="9" y1="15" x2="13" y2="15"></line>
+                      </svg>
+                    </span>
+                    <span class="dropzone-title">Arka yüz fotoğrafını seçin veya sürükleyin</span>
+                    <span class="dropzone-hint">Opsiyonel — Boş bırakılabilir</span>
+                  </label>
+                  <div class="image-preview-box" id="back-preview-box" hidden>
+                    <img id="back-preview-img" alt="Sınav Kağıdı Arka Yüz Önizleme" decoding="async" />
+                    <div class="preview-meta">
+                      <span id="back-file-name" class="preview-filename"></span>
+                      <div class="preview-btn-group">
+                        <button type="button" class="mini-btn" id="back-enhance-toggle-btn">İyileştir / Kırp</button>
+                        <button type="button" class="remove-btn" id="clear-back-btn">Kaldır</button>
+                      </div>
+                    </div>
+                    <div class="enhance-studio" id="back-enhance-panel" hidden>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Döndür:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="mini-btn" data-side="back" data-action="rot-left">↺ -90°</button>
+                          <button type="button" class="mini-btn" data-side="back" data-action="rot-right">↻ +90°</button>
+                          <button type="button" class="mini-btn" data-side="back" data-action="rot-180">180°</button>
+                          <button type="button" class="mini-btn" data-side="back" data-action="rot-m5">-5°</button>
+                          <button type="button" class="mini-btn" data-side="back" data-action="rot-p5">+5°</button>
+                          <span class="enhance-val-pill" id="back-angle-val">0°</span>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Parlaklık:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="mini-btn" data-side="back" data-action="bright-down">-</button>
+                          <span class="enhance-val-pill" id="back-brightness-val">1.0</span>
+                          <button type="button" class="mini-btn" data-side="back" data-action="bright-up">+</button>
+                          <span class="enhance-label inline-gap">Kontrast:</span>
+                          <button type="button" class="mini-btn" data-side="back" data-action="contrast-down">-</button>
+                          <span class="enhance-val-pill" id="back-contrast-val">1.0</span>
+                          <button type="button" class="mini-btn" data-side="back" data-action="contrast-up">+</button>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Filtreler:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="toggle-chip" id="back-deskew-btn" aria-pressed="false">Otomatik Eğim</button>
+                          <button type="button" class="toggle-chip" id="back-clahe-btn" aria-pressed="false">CLAHE</button>
+                          <button type="button" class="toggle-chip" id="back-normalize-btn" aria-pressed="false">Normalize</button>
+                          <button type="button" class="toggle-chip" id="back-binarize-btn" aria-pressed="false">Siyah-Beyaz</button>
+                        </div>
+                      </div>
+                      <div class="enhance-row">
+                        <span class="enhance-label">Kırpma:</span>
+                        <div class="enhance-btn-group">
+                          <button type="button" class="toggle-chip is-selected" data-side="back" data-crop="none">Tam</button>
+                          <button type="button" class="toggle-chip" data-side="back" data-crop="margin5">%5 Kenar</button>
+                          <button type="button" class="toggle-chip" data-side="back" data-crop="margin10">%10 Kenar</button>
+                          <button type="button" class="toggle-chip" data-side="back" data-crop="top50">Üst Yarı</button>
+                          <button type="button" class="toggle-chip" data-side="back" data-crop="bottom50">Alt Yarı</button>
+                          <span class="enhance-val-pill" id="back-crop-val">Tam</span>
+                        </div>
+                      </div>
+                      <div class="enhance-actions">
+                        <button type="button" class="utility-btn sm-btn" id="back-preview-enhance-btn">Önizlemeyi Güncelle</button>
+                        <button type="button" class="secondary-btn sm-btn" id="back-reset-enhance-btn">Sıfırla</button>
+                        <span class="enhance-status-text" id="back-enhance-status"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toplu Mod Dosya Listesi -->
+              <div class="batch-files-panel" id="batch-files-panel" hidden>
+                <div class="file-list-header" id="batch-files-summary">
+                  <span id="batch-files-count">0 kağıt</span>
+                  <button type="button" class="text-action-btn" id="clear-batch-files-btn">Tümünü Kaldır</button>
+                </div>
+                <ul class="file-list" id="batch-file-list" aria-live="polite"></ul>
+              </div>
+
+              <!-- Toplu Mod Ayarları (Batch Settings - sıfır <input>) -->
+              <div id="batch-options-container" class="batch-options-container" hidden>
+                <div class="batch-option-block">
+                  <span class="batch-opt-label">Otomatik Görüntü İyileştirme:</span>
+                  <button type="button" id="batch-auto-enhance-btn" class="toggle-chip is-selected" role="switch" aria-checked="true">
+                    Aktif (Eğim + Normalize)
+                  </button>
+                </div>
+                <p class="card-desc small">
+                  Öğrenci No/Ad-Soyad OCR veya dosya adından otomatik ayrıştırılır; sonuçlar <strong>Değerlendirme Geçmişi</strong>ne kaydedilir.
+                </p>
+              </div>
+            </div>
+
+            <!-- 3. Girdi Alanı Stub: Arayüzden tamamen gizlenmiş ve sıfır yer kaplar -->
+            <div class="upload-card is-hidden" id="back-image-card" hidden style="display: none !important;"></div>
+          </div>
+
+          <div class="action-bar">
+            <div class="eval-mode-switch" role="group" aria-label="Kaynağa Bağlı Kalma Modu">
+              <span class="eval-mode-label">Kaynağa Bağlı Kalma:</span>
+              <span class="eval-mode-option">
+                <button
+                  type="button"
+                  id="eval-mode-strict-btn"
+                  class="toggle-chip is-selected"
+                  data-eval-mode="strict"
+                  aria-pressed="true"
+                >
+                  Katı
+                </button>
+                <button
+                  type="button"
+                  id="eval-mode-strict-help"
+                  class="help-tip-btn"
+                  aria-label="Katı mod hakkında bilgi"
+                  aria-describedby="eval-mode-strict-tip"
+                  data-tooltip="Katı: Yalnızca yüklediğiniz ders kaynaklarında geçen bilgilere puan verir. Kaynakta bulunmayan konulara ve dış bilgilere 0 puan verir."
+                >
+                  ?
+                  <span id="eval-mode-strict-tip" class="help-tip-popover" role="tooltip">
+                    <strong>Katı:</strong> Yalnızca yüklediğiniz ders kaynaklarında geçen bilgilere puan verir. Kaynakta bulunmayan konulara ve kaynak dışı bilgilere 0 puan verir.
+                  </span>
+                </button>
+              </span>
+              <span class="eval-mode-option">
+                <button
+                  type="button"
+                  id="eval-mode-hybrid-btn"
+                  class="toggle-chip"
+                  data-eval-mode="hybrid"
+                  aria-pressed="false"
+                >
+                  Hibrit (Kaynak + Genel Bilgi)
+                </button>
+                <button
+                  type="button"
+                  id="eval-mode-hybrid-help"
+                  class="help-tip-btn"
+                  aria-label="Hibrit Mod hakkında bilgi"
+                  aria-describedby="eval-mode-hybrid-tip"
+                  data-tooltip="Hibrit Mod: Öncelikle ders kaynaklarını esas alır. Konu kaynakta yoksa veya farklı kelimelerle ifade edildiyse otomatik 0 yerine İnceleme Gerekli işaretli geçici öneri puanı üretir."
+                >
+                  ?
+                  <span id="eval-mode-hybrid-tip" class="help-tip-popover" role="tooltip">
+                    <strong>Hibrit Mod:</strong> Öncelikle ders kaynaklarını esas alır. Konu kaynakta yoksa veya farklı ifadeyle yazılmışsa otomatik 0 yerine <em>İnceleme Gerekli</em> işaretli geçici öneri puanı üretir.
+                  </span>
+                </button>
+              </span>
+            </div>
+            <div class="action-btn-group">
+              <button type="submit" id="evaluate-btn" class="primary-btn">
+                <svg class="btn-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 11 12 14 22 4"></polyline>
+                  <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                </svg>
+                <span id="evaluate-btn-label">Sınav Kağıdını Değerlendir (Vision + RAG)</span>
+              </button>
+              <button type="button" id="reset-btn" class="secondary-btn">
+                Temizle
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+        <section id="loading-section" class="loading-section" aria-live="polite" hidden>
+          <div class="loading-row">
+            <div class="spinner" aria-hidden="true"></div>
+            <div class="loading-text-group">
+              <p class="loading-title" id="loading-title">Sınav kağıdı taranıyor ve ders kaynaklarına (RAG) göre değerlendiriliyor...</p>
+              <p class="loading-subtitle" id="loading-subtitle">
+                Basılı sorular, puan değerleri ve el yazısı cevaplar tespit ediliyor.
+                <span id="loading-elapsed" class="loading-elapsed"></span>
+              </p>
+            </div>
+            <button type="button" id="cancel-evaluate-btn" class="secondary-btn sm-btn">İptal Et</button>
+          </div>
+        </section>
+
+        <!-- Tekli Değerlendirme Sonuç Bölümü -->
+        <section id="results-section" class="results-section" aria-live="polite" hidden>
+          <div class="results-toolbar">
+            <div class="results-title-block">
+              <h2>Soru Bazlı ve Toplam Puan Tablosu</h2>
+              <p id="evaluation-summary" class="results-summary"></p>
+            </div>
+            <div class="results-actions">
+              <button type="button" id="save-single-history-btn" class="utility-btn" title="Bu değerlendirmeyi geçmiş veritabanına kaydet">
+                Geçmişe Kaydet
+              </button>
+              <button type="button" id="copy-table-btn" class="utility-btn" title="Tabloyu panoya kopyala (Excel uyumlu)">
+                Tabloyu Kopyala
+              </button>
+              <button type="button" id="export-csv-btn" class="utility-btn" title="Sonuçları CSV (Excel) olarak indir">
+                CSV İndir
+              </button>
+              <button type="button" id="print-results-btn" class="utility-btn" title="Değerlendirme raporunu yazdır veya PDF kaydet">
+                Yazdır / PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="results-header">
+            <div class="kpi-grid">
+              <div class="total-score-card">
+                <span class="total-score-label">TOPLAM PUAN</span>
+                <div class="total-score-value">
+                  <span id="total-awarded-points">0</span>
+                  <span class="score-divider">/</span>
+                  <span id="total-max-points">100</span>
+                </div>
+              </div>
+
+              <div class="kpi-card">
+                <span class="kpi-label">BAŞARI ORANI</span>
+                <div class="kpi-value" id="score-percentage">%0</div>
+                <div class="progress-track" aria-hidden="true">
+                  <div class="progress-fill" id="score-progress-fill"></div>
+                </div>
+              </div>
+
+              <div class="kpi-card">
+                <span class="kpi-label">DEĞERLENDİRİLEN SORU</span>
+                <div class="kpi-value" id="evaluated-question-count">0 Soru</div>
+                <span class="kpi-sub" id="evaluated-pages-label">—</span>
+              </div>
+
+              <div class="kpi-card">
+                <span class="kpi-label">İŞLEM SÜRESİ</span>
+                <div class="kpi-value" id="evaluation-duration">—</div>
+                <span class="kpi-sub">Yerel / RAG Motoru</span>
+              </div>
+            </div>
+
+            <div id="sources-badges" class="sources-badges"></div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="score-table" id="score-table">
+              <thead>
+                <tr>
+                  <th>Soru</th>
+                  <th>Tespit Edilen Basılı Soru</th>
+                  <th>Öğrencinin Cevabı</th>
+                  <th>Ders Kaynağı Referansı ve Değerlendirme Gerekçesi (RAG)</th>
+                  <th class="num-col">Soru Puanı</th>
+                  <th class="num-col">Alınan Puan</th>
+                </tr>
+              </thead>
+              <tbody id="score-table-body"></tbody>
+              <tfoot>
+                <tr class="total-row">
+                  <td colspan="4" class="total-row-label">GENEL TOPLAM</td>
+                  <td class="num-col" id="table-foot-max">0 Puan</td>
+                  <td class="num-col total-highlight" id="table-foot-awarded">0 / 0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+        <!-- Toplu Değerlendirme Sonuç Bölümü (Sınıf Not Listesi) -->
+        <section id="batch-results-section" class="results-section" aria-live="polite" hidden>
+          <div class="results-toolbar">
+            <div class="results-title-block">
+              <h2 id="batch-results-title">Sınıf Not Listesi</h2>
+              <p id="batch-results-summary" class="results-summary"></p>
+            </div>
+            <div class="results-actions">
+              <button type="button" id="batch-view-analytics-btn" class="primary-btn sm-btn">
+                Soru Analizi &amp; Grafikler
+              </button>
+              <button type="button" id="batch-export-csv-btn" class="utility-btn">
+                Sınıf Not Listesi CSV İndir
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="total-score-card">
+              <span class="total-score-label">SINIF ORTALAMASI</span>
+              <div class="total-score-value" id="batch-class-avg">0</div>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">ÖĞRENCİ SAYISI</span>
+              <div class="kpi-value" id="batch-student-count">0</div>
+              <span class="kpi-sub">Değerlendirilen Kağıt</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">EN YÜKSEK PUAN</span>
+              <div class="kpi-value" id="batch-max-score">0</div>
+              <span class="kpi-sub">Sınıf Zirvesi</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">EN DÜŞÜK PUAN</span>
+              <div class="kpi-value" id="batch-min-score">0</div>
+              <span class="kpi-sub">Taban Puan</span>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="score-table" id="batch-grade-table">
+              <thead id="batch-grade-thead"></thead>
+              <tbody id="batch-grade-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="batch-student-detail" class="student-detail-drawer" hidden>
+            <div class="drawer-header">
+              <h3 id="batch-student-detail-title">Öğrenci Detayı</h3>
+              <button type="button" id="close-student-detail-btn" class="mini-btn">Kapat</button>
+            </div>
+            <div id="batch-student-detail-body"></div>
+          </div>
+        </section>
+
+        <!-- Değerlendirme Geçmişi Paneli (SQLite) -->
+        <section id="history-section" class="results-section" aria-live="polite" hidden>
+          <div class="results-toolbar">
+            <div class="results-title-block">
+              <h2>Değerlendirme Geçmişi</h2>
+              <p class="results-summary">Kaydedilmiş geçmiş sınav değerlendirmelerini görüntüleyin, CSV indirin veya soru bazlı analiz grafiklerini açın.</p>
+            </div>
+            <div class="results-actions">
+              <button type="button" id="refresh-history-btn" class="utility-btn">Listeyi Yenile</button>
+            </div>
+          </div>
+
+          <div class="history-filter-bar" id="history-filter-bar">
+            <div
+              id="history-search-box"
+              class="editable-search-box"
+              contenteditable="true"
+              role="searchbox"
+              aria-label="Geçmiş sınavlarda ara"
+              data-placeholder="Sınav başlığı veya tarih ara..."
+            ></div>
+            <button type="button" id="history-search-clear-btn" class="mini-btn">Temizle</button>
+            <div class="history-sort-group" role="group" aria-label="Sıralama">
+              <button type="button" class="toggle-chip is-selected" data-hist-sort="newest">En Yeni</button>
+              <button type="button" class="toggle-chip" data-hist-sort="avg_desc">Yüksek Ort.</button>
+              <button type="button" class="toggle-chip" data-hist-sort="avg_asc">Düşük Ort.</button>
+              <button type="button" class="toggle-chip" data-hist-sort="oldest">En Eski</button>
+            </div>
+          </div>
+
+          <div id="history-empty-state" class="empty-state" hidden>
+            Henüz kaydedilmiş sınav değerlendirmesi bulunmuyor. Toplu veya tekli değerlendirme yaptıktan sonra burada listelenecektir.
+          </div>
+
+          <div class="table-wrapper" id="history-table-wrapper">
+            <table class="score-table" id="history-table">
+              <thead>
+                <tr>
+                  <th>Sınav Başlığı</th>
+                  <th>Tarih</th>
+                  <th class="num-col">Öğrenci</th>
+                  <th class="num-col">Ortalama</th>
+                  <th class="num-col">En Yüksek / Düşük</th>
+                  <th>İşlemler</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Soru Bazlı Analiz ve SVG Grafikler Paneli -->
+        <section id="analytics-section" class="results-section" aria-live="polite" hidden>
+          <div class="results-toolbar">
+            <div class="results-title-block">
+              <h2 id="analytics-title">Soru Bazlı Analiz ve Başarı Grafikleri</h2>
+              <p id="analytics-summary-text" class="results-summary">Bir sınav seçerek soru başarı ortalamalarını ve sık yapılan eksik kavramları inceleyin.</p>
+            </div>
+            <div class="results-actions">
+              <button type="button" id="download-success-svg-btn" class="utility-btn" hidden>Başarı Grafiği SVG İndir</button>
+              <button type="button" id="download-concepts-svg-btn" class="utility-btn" hidden>Kavram Grafiği SVG İndir</button>
+            </div>
+          </div>
+
+          <div class="analytics-exam-picker">
+            <span class="picker-label">Analiz Edilecek Sınavı Seçin:</span>
+            <div id="analytics-exam-pills" class="exam-pills-row"></div>
+          </div>
+
+          <div id="analytics-content" hidden>
+            <div class="kpi-grid">
+              <div class="total-score-card">
+                <span class="total-score-label">SINIF BAŞARI YÜZDESİ</span>
+                <div class="total-score-value" id="analytics-avg-pct">%0</div>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">SINIF ORTALAMASI</span>
+                <div class="kpi-value" id="analytics-avg-score">0 / 100</div>
+                <span class="kpi-sub" id="analytics-student-count">0 Öğrenci</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">EN YÜKSEK / EN DÜŞÜK</span>
+                <div class="kpi-value" id="analytics-min-max">0 / 0</div>
+                <span class="kpi-sub">Puan Aralığı</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">SORU SAYISI</span>
+                <div class="kpi-value" id="analytics-question-count">0</div>
+                <span class="kpi-sub">Analiz Edilen</span>
+              </div>
+            </div>
+
+            <div class="analytics-charts-grid">
+              <div class="chart-card">
+                <div id="question-success-svg-container" class="svg-chart-container"></div>
+              </div>
+              <div class="chart-card">
+                <div id="missing-concepts-svg-container" class="svg-chart-container"></div>
+              </div>
+            </div>
+
+            <div class="analytics-details-grid">
+              <div class="detail-panel">
+                <h3>Not Dağılımı</h3>
+                <div id="grade-distribution-bars" class="dist-bars"></div>
+              </div>
+              <div class="detail-panel">
+                <h3>Soru Bazlı İstatistikler</h3>
+                <div class="table-wrapper">
+                  <table class="score-table" id="analytics-question-table">
+                    <thead>
+                      <tr>
+                        <th>Soru</th>
+                        <th class="num-col">Ortalama</th>
+                        <th class="num-col">Max Puan</th>
+                        <th class="num-col">Başarı</th>
+                        <th class="num-col">Min / Max</th>
+                      </tr>
+                    </thead>
+                    <tbody id="analytics-question-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
