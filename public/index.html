@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Açık Uçlu Sınav Değerlendirme Sistemi (Vision + RAG)</title>
+  <title>Açık Uçlu Sınav Değerlendirme Sistemi</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -46,7 +46,7 @@
     <div class="app-container">
       <header class="app-header">
         <div class="badge-row">
-          <span class="system-badge">Vision + RAG</span>
+          <span class="system-badge">Akıllı Değerlendirme</span>
           <span class="system-badge subtle">Sadece Ders Kaynaklarına Bağlı Değerlendirme</span>
           <span class="system-badge subtle">Toplu Okuma • Görüntü İyileştirme • Analiz</span>
         </div>
@@ -326,7 +326,7 @@
                   </button>
                 </div>
                 <p class="card-desc small">
-                  Öğrenci No/Ad-Soyad OCR veya dosya adından otomatik ayrıştırılır; sonuçlar <strong>Değerlendirme Geçmişi</strong>ne kaydedilir.
+                  Öğrenci No ve Ad-Soyad kağıttan veya dosya adından otomatik okunur; sonuçlar <strong>Değerlendirme Geçmişi</strong>ne kaydedilir.
                 </p>
               </div>
             </div>
@@ -399,7 +399,7 @@
                   <polyline points="9 11 12 14 22 4"></polyline>
                   <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
                 </svg>
-                <span id="evaluate-btn-label">Sınav Kağıdını Değerlendir (Vision + RAG)</span>
+                <span id="evaluate-btn-label">Sınav Kağıdını Değerlendir</span>
               </button>
               <button type="button" id="reset-btn" class="secondary-btn">
                 Temizle
@@ -414,7 +414,7 @@
           <div class="loading-row">
             <div class="spinner" aria-hidden="true"></div>
             <div class="loading-text-group">
-              <p class="loading-title" id="loading-title">Sınav kağıdı taranıyor ve ders kaynaklarına (RAG) göre değerlendiriliyor...</p>
+              <p class="loading-title" id="loading-title">Sınav kağıdı okunuyor ve ders kaynaklarına göre değerlendiriliyor...</p>
               <p class="loading-subtitle" id="loading-subtitle">
                 Basılı sorular, puan değerleri ve el yazısı cevaplar tespit ediliyor.
                 <span id="loading-elapsed" class="loading-elapsed"></span>
@@ -489,7 +489,7 @@
                   <th>Soru</th>
                   <th>Tespit Edilen Basılı Soru</th>
                   <th>Öğrencinin Cevabı</th>
-                  <th>Ders Kaynağı Referansı ve Değerlendirme Gerekçesi (RAG)</th>
+                  <th>Ders Kaynağı Referansı ve Değerlendirme Gerekçesi</th>
                   <th class="num-col">Soru Puanı</th>
                   <th class="num-col">Alınan Puan</th>
                 </tr>

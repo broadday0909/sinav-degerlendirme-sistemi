@@ -387,7 +387,7 @@
       if (singleBackContainer) singleBackContainer.hidden = false;
       if (batchOptionsContainer) batchOptionsContainer.hidden = true;
       if (backCardTitle) backCardTitle.textContent = 'Arka Yüz';
-      if (evaluateBtnLabel) evaluateBtnLabel.textContent = 'Sınav Kağıdını Değerlendir (Vision + RAG)';
+      if (evaluateBtnLabel) evaluateBtnLabel.textContent = 'Sınav Kağıdını Değerlendir';
     } else if (newMode === 'history') {
       loadHistoryList();
     } else if (newMode === 'analytics') {
@@ -2104,7 +2104,7 @@
       loadingTitle.textContent =
         activeMode === 'batch'
           ? 'Tüm öğrenci kağıtları sırayla taranıyor ve Sınıf Not Listesi oluşturuluyor...'
-          : 'Sınav kağıdı taranıyor ve ders kaynaklarına (RAG) göre değerlendiriliyor...';
+          : 'Sınav kağıdı okunuyor ve ders kaynaklarına göre değerlendiriliyor...';
     }
     if (loadingSubtitle && loadingElapsed) {
       loadingSubtitle.firstChild.textContent =
