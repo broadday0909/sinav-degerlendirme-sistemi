@@ -1799,3 +1799,48 @@ body {
 #back-enhance-toggle-btn {
   display: none !important;
 }
+
+/* Yükleme kartlarında daha büyük ve rahat okunabilir tipografi */
+.upload-card h2,
+.upload-card .card-title {
+  font-size: 1.25rem !important;
+  line-height: 1.35;
+}
+
+.upload-card .card-desc {
+  font-size: 1rem !important;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.upload-card .badge,
+.upload-card .status-badge,
+.upload-card .required-badge,
+.upload-card .optional-badge {
+  font-size: 0.88rem !important;
+  padding: 0.22rem 0.65rem !important;
+}
+
+.upload-card .side-header,
+.upload-card .side-title,
+.upload-card h3 {
+  font-size: 1.08rem !important;
+}
+
+.upload-card .dropzone-title,
+.upload-card .dropzone-main {
+  font-size: 1.06rem !important;
+  line-height: 1.4;
+}
+
+.upload-card .dropzone-sub,
+.upload-card .dropzone-hint {
+  font-size: 0.94rem !important;
+  color: #475569;
+}
+
+.upload-card .file-list-header,
+.upload-card .file-list li,
+.upload-card .text-action-btn {
+  font-size: 0.98rem !important;
+}
